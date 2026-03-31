@@ -3,6 +3,7 @@ package Presentation;
 import Models.Category;
 import Service.impl.CategoryServiceImpl;
 import Service.interfaces.ICategoryService;
+import Ulity.InputUtil;
 
 import java.util.List;
 import java.util.Scanner;
@@ -47,7 +48,7 @@ public class CategoryMenu {
 
     private static void add() {
         System.out.print("Nhap ten hang: ");
-        String name = sc.nextLine();
+        String name = InputUtil.readNonBlank(sc, "Ten hang khong duoc de trong!");
 
         Category c = new Category();
         c.setName(name);
@@ -58,10 +59,10 @@ public class CategoryMenu {
 
     private static void update() {
         System.out.print("Nhap ID: ");
-        int id = Integer.parseInt(sc.nextLine());
+        int id = InputUtil.readIntMin(sc, 1, "Vui long nhap ID hop le!");
 
         System.out.print("Ten moi: ");
-        String name = sc.nextLine();
+        String name = InputUtil.readNonBlank(sc, "Ten moi khong duoc de trong!");
 
         Category c = new Category(id, name, true);
         service.update(c);
@@ -71,7 +72,7 @@ public class CategoryMenu {
 
     private static void delete() {
         System.out.print("Nhap ID: ");
-        int id = Integer.parseInt(sc.nextLine());
+        int id = InputUtil.readIntMin(sc, 1, "Vui long nhap ID hop le!");
 
         System.out.print("Xac nhan xoa (Y/N): ");
         String confirm = sc.nextLine();

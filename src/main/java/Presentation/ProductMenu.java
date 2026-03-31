@@ -1,10 +1,13 @@
 package Presentation;
 
+import Models.Category;
 import Models.Product;
 import Service.impl.ProductServiceImpl;
 import Service.interfaces.IProductService;
 import Service.impl.CategoryServiceImpl;
 import Service.interfaces.ICategoryService;
+import Ulity.InputUtil;
+import Ulity.Validator;
 
 import java.util.List;
 import java.util.Scanner;
@@ -45,35 +48,46 @@ public class ProductMenu {
     }
 
     private static void printHeader() {
-        System.out.println("---------------------------------------------------------------------------------------------------------------");
-        System.out.printf("| %-3s | %-15s | %-10s | %-10s | %-15s | %-15s | %-5s | %-20s |\n",
-                "ID", "Ten", "Dung luong", "Mau", "Gia", "Hang", "SL", "Mo ta");
-        System.out.println("---------------------------------------------------------------------------------------------------------------");
+        System.out.println("-----------------------------------------------------------------------------------------------------------------------------------");
+        System.out.printf("| %-3s | %-15s | %-10s | %-10s | %-15s | %-8s | %-15s | %-15s | %-5s | %-20s |\n",
+                "ID", "Ten", "Dung luong", "Mau", "Gia goc", "Sale", "Gia sau sale", "Hang", "SL", "Mo ta");
+        System.out.println("-----------------------------------------------------------------------------------------------------------------------------------");
     }
 
-    private static void show(List<Product> list) {
+    public static void show(List<Product> list) {
         printHeader();
         list.forEach(System.out::println);
-        System.out.println("---------------------------------------------------------------------------------------------------------------");
+        System.out.println("-----------------------------------------------------------------------------------------------------------------------------------");
     }
 
     private static int chooseCategory() {
+        List<Models.Category> categories = categoryService.findAll();
         System.out.println("\n=== DANH SACH HANG ===");
-        categoryService.findAll().forEach(System.out::println);
+        categories.forEach(System.out::println);
 
-        System.out.print("Nhap categoryId: ");
-        return Integer.parseInt(sc.nextLine());
+        while (true) {
+            System.out.print("Nhap categoryId: ");
+            int categoryId = InputUtil.readIntMin(sc, 1, "Vui long nhap categoryId hop le!");
+            boolean exists = categories.stream().anyMatch(c -> c.getId() == categoryId);
+            if (exists) {
+                return categoryId;
+            }
+            System.out.println("Category khong ton tai!");
+        }
     }
 
     private static void add() {
-        Product p = inputProduct(new Product());
-
-        service.save(p);
+        try {
+            Product p = inputProduct(new Product());
+            service.save(p);
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
+        }
     }
 
     private static void update() {
         System.out.print("Nhap ID: ");
-        int id = Integer.parseInt(sc.nextLine());
+        int id = InputUtil.readIntMin(sc, 1, "Vui long nhap ID hop le!");
 
         Product old = service.findById(id);
         if (old == null) {
@@ -84,24 +98,28 @@ public class ProductMenu {
         System.out.println("\n--- THONG TIN CU ---");
         show(List.of(old));
 
-        Product newP = inputProduct(new Product());
-        newP.setId(id);
+        try {
+            Product newP = inputProduct(new Product());
+            newP.setId(id);
 
-        System.out.println("\n--- THONG TIN MOI ---");
-        showPreview(newP);
+            System.out.println("\n--- THONG TIN MOI ---");
+            showPreview(newP);
 
-        System.out.print("Xac nhan cap nhat (Y/N): ");
-        if (sc.nextLine().equalsIgnoreCase("Y")) {
-            service.update(newP);
-            System.out.println("Cap nhat thanh cong!");
-        } else {
-            System.out.println("Da huy!");
+            System.out.print("Xac nhan cap nhat (Y/N): ");
+            if (sc.nextLine().equalsIgnoreCase("Y")) {
+                service.update(newP);
+                System.out.println("Cap nhat thanh cong!");
+            } else {
+                System.out.println("Da huy!");
+            }
+        } catch (RuntimeException e) {
+            System.out.println(e.getMessage());
         }
     }
 
     private static void delete() {
         System.out.print("Nhap ID: ");
-        int id = Integer.parseInt(sc.nextLine());
+        int id = InputUtil.readIntMin(sc, 1, "Vui long nhap ID hop le!");
 
         Product p = service.findById(id);
         if (p == null) {
@@ -123,41 +141,37 @@ public class ProductMenu {
 
     private static void search() {
         System.out.print("Ten can tim: ");
-        String name = sc.nextLine();
+        String name = InputUtil.readNonBlank(sc, "Ten can tim khong duoc de trong!");
 
         show(service.search(name));
     }
 
     private static Product inputProduct(Product p) {
         System.out.print("Ten: ");
-        p.setName(sc.nextLine());
+        p.setName(InputUtil.readNonBlank(sc, "Ten khong duoc de trong!"));
 
         p.setCategoryId(chooseCategory());
 
         System.out.print("Dung luong: ");
-        p.setStorage(sc.nextLine());
+        p.setStorage(InputUtil.readNonBlank(sc, "Dung luong khong duoc de trong!"));
 
         System.out.print("Mau: ");
-        p.setColor(sc.nextLine());
+        p.setColor(InputUtil.readNonBlank(sc, "Mau khong duoc de trong!"));
 
-        while (true) {
-            double price;
-            try {
-                System.out.print("Gia: ");
-                price = Double.parseDouble(sc.nextLine());
-                p.setPrice(price);
-                break;
-            } catch (NumberFormatException e) {
-                System.out.println("Vui long nhap gia hop le!");
-            }
-        }
+        System.out.print("Gia: ");
+        p.setPrice(InputUtil.readDoubleRange(sc, 0.01, Double.MAX_VALUE, "Gia phai lon hon 0!"));
 
 
         System.out.print("So luong: ");
-        p.setStock(Integer.parseInt(sc.nextLine()));
+        p.setStock(InputUtil.readIntMin(sc, 1, "So luong phai lon hon 0!"));
 
         System.out.print("Mo ta: ");
-        p.setDescription(sc.nextLine());
+        p.setDescription(InputUtil.readNonBlank(sc, "Mo ta khong duoc de trong!"));
+
+        if (!Validator.isNotBlank(p.getName()) || !Validator.isNotBlank(p.getStorage())
+                || !Validator.isNotBlank(p.getColor()) || !Validator.isNotBlank(p.getDescription())) {
+            throw new IllegalArgumentException("Thong tin san pham khong hop le!");
+        }
 
         return p;
     }
@@ -173,24 +187,26 @@ public class ProductMenu {
                     .stream()
                     .filter(c -> c.getId() == p.getCategoryId())
                     .findFirst()
-                    .map(c -> c.getName())
+                    .map(Category::getName)
                     .orElse("N/A");
         } catch (Exception e) {
             // ignore
         }
 
         System.out.printf(
-                "| %-3d | %-15s | %-10s | %-10s | %-15.0f | %-15s | %-5d | %-20s |\n",
+                "| %-3d | %-15s | %-10s | %-10s | %-15.0f | %-8s | %-15.0f | %-15s | %-5d | %-20s |\n",
                 p.getId(),
                 p.getName(),
                 p.getStorage(),
                 p.getColor(),
                 p.getPrice(),
+                p.hasActiveSale() ? String.format("%.2f%%", p.getDiscountPercent()) : "-",
+                p.getFinalPrice(),
                 categoryName,
                 p.getStock(),
                 p.getDescription()
         );
 
-        System.out.println("---------------------------------------------------------------------------------------------------------------");
+        System.out.println("-----------------------------------------------------------------------------------------------------------------------------------");
     }
 }

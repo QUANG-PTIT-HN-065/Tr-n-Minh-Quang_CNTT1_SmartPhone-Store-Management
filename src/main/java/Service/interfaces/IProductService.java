@@ -11,7 +11,6 @@ public interface IProductService {
     void delete(int id);
     Product findById(int id);
     List<Product> search(String name);
-//    List<Product> findAvailable();
     List<Product> searchByName(String name);
     List<Product> searchByPrice(double min, double max);
 }

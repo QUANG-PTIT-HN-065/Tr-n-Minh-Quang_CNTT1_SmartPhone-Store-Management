@@ -1,5 +1,7 @@
 package Presentation;
 
+import Ulity.InputUtil;
+
 import java.util.Scanner;
 
 public class AdminMenu {
@@ -18,20 +20,17 @@ public class AdminMenu {
             System.out.println("0. Dang xuat");
 
             System.out.print("Chon: ");
-            int choice;
-            try {
-                choice = Integer.parseInt(sc.nextLine());
-            } catch (NumberFormatException e) {
-                System.out.println("Vui long nhap so hop le!");
-                continue;
-            }
+            int choice = InputUtil.readInt(sc, "Vui long nhap so hop le!");
 
             switch (choice) {
                 case 1 -> ProductMenu.menu();
                 case 2 -> CategoryMenu.menu();
                 case 3 -> OrderMenu.menu();
+                case 4 -> FlashSaleMenu.menu();
+                case 5 -> CouponMenu.menu();
+                case 6 -> ReportMenu.show();
                 case 0 -> {
-                    System.out.println("Đăng xuất...");
+                    System.out.println("Dang xuat...");
                     return;
                 }
                 default -> System.out.println("Lua chon khong hop le!");

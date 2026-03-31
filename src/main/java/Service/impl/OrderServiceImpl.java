@@ -50,7 +50,7 @@ public class OrderServiceImpl implements IOrderService {
                 try {
                     // check flash sale
                     PreparedStatement psSale = conn.prepareStatement("""
-                                select discount_percent from flash_sale
+                                select discount_percent from flash_sales
                                 where product_id=? 
                                 and start_time <= now() 
                                 and end_time >= now()
@@ -72,31 +72,37 @@ public class OrderServiceImpl implements IOrderService {
 
             // áp mã giảm giá
             if (couponCode != null && !couponCode.isEmpty()) {
-                PreparedStatement psCoupon = conn.prepareStatement(
-                        "select * from coupon where code=? and used=false and expired_date > now()"
-                );
-                psCoupon.setString(1, couponCode);
-                ResultSet rsCoupon = psCoupon.executeQuery();
+                try {
+                    PreparedStatement psCoupon = conn.prepareStatement(
+                            "select * from coupons where code=? and used=false and expired_date > now()"
+                    );
+                    psCoupon.setString(1, couponCode);
+                    ResultSet rsCoupon = psCoupon.executeQuery();
 
-                if (rsCoupon.next()) {
-                    double percent = rsCoupon.getDouble("discount_percent");
-                    double min = rsCoupon.getDouble("min_order_value");
+                    if (rsCoupon.next()) {
+                        double percent = rsCoupon.getDouble("discount_percent");
+                        double min = rsCoupon.getDouble("min_order_value");
 
-                    if (total >= min) {
-                        total = total * (1 - percent / 100);
+                        if (total >= min) {
+                            total = total * (1 - percent / 100);
 
-                        PreparedStatement psUpdate = conn.prepareStatement(
-                                "update coupon set used=true where id=?"
-                        );
-                        psUpdate.setInt(1, rsCoupon.getInt("id"));
-                        psUpdate.executeUpdate();
+                            PreparedStatement psUpdate = conn.prepareStatement(
+                                    "update coupons set used=true where id=?"
+                            );
+                            psUpdate.setInt(1, rsCoupon.getInt("id"));
+                            psUpdate.executeUpdate();
 
-                        System.out.println("Ap dung coupon thanh cong!");
+                            System.out.println("Ap dung coupon thanh cong!");
+                        } else {
+                            System.out.println("Don chua du dieu kien dung coupon!");
+                        }
                     } else {
-                        System.out.println("Don chua du dieu kien dung coupon!");
+                        System.out.println("Coupon khong hop le!");
                     }
-                } else {
-                    System.out.println("Coupon khong hop le!");
+                } catch (Exception e) {
+                    if (!DBConnection.isMissingTableError(e)) {
+                        throw e;
+                    }
                 }
             }
 
@@ -123,7 +129,7 @@ public class OrderServiceImpl implements IOrderService {
 
 
                     PreparedStatement psSale = conn.prepareStatement("""
-                                    select discount_percent from flash_sale
+                                    select discount_percent from flash_sales
                                     where product_id=? 
                                     and start_time <= now() 
                                     and end_time >= now()

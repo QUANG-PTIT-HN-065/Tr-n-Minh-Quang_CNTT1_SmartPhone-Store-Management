@@ -4,6 +4,7 @@ import Models.CartItem;
 import Models.User;
 import Service.impl.CartServiceImpl;
 import Service.interfaces.ICartService;
+import Ulity.InputUtil;
 
 import java.util.List;
 import java.util.Scanner;
@@ -23,27 +24,31 @@ public class CartMenu {
             }
 
             System.out.println("\n===== GIO HANG =====");
-            System.out.println("-------------------------------------------------------------");
-            System.out.printf("| %-3s | %-20s | %-15s | %-5s |\n",
-                    "Ma", "Ten", "Gia", "SL");
-            System.out.println("-------------------------------------------------------------");
+            System.out.println("------------------------------------------------------------------------------------------------");
+            System.out.printf("| %-3s | %-20s | %-15s | %-8s | %-15s | %-5s |\n",
+                    "Ma", "Ten", "Gia goc", "Sale", "Gia sale", "SL");
+            System.out.println("------------------------------------------------------------------------------------------------");
 
             double total = 0;
 
             for (CartItem item : cart) {
                 String price = String.format("%,.0f", item.getPrice()).replace(",", ".") + " VND";
+                String salePrice = String.format("%,.0f", item.getFinalPrice()).replace(",", ".") + " VND";
+                String discountPercent = item.getDiscountPercent() > 0 ? String.format("%.2f%%", item.getDiscountPercent()) : "-";
 
-                System.out.printf("| %-3d | %-20s | %-15s | %-5d |\n",
+                System.out.printf("| %-3d | %-20s | %-15s | %-8s | %-15s | %-5d |\n",
                         item.getProductId(),
                         item.getProductName(),
                         price,
+                        discountPercent,
+                        salePrice,
                         item.getQuantity()
                 );
 
-                total += item.getPrice() * item.getQuantity();
+                total += item.getFinalPrice() * item.getQuantity();
             }
 
-            System.out.println("-------------------------------------------------------------");
+            System.out.println("------------------------------------------------------------------------------------------------");
 
             String totalStr = String.format("%,.0f", total).replace(",", ".") + " VND";
             System.out.println("Tong tien: " + totalStr);
@@ -52,7 +57,7 @@ public class CartMenu {
             System.out.println("0. Thoat");
 
             System.out.print("Lua chon cua ban: ");
-            int choice = Integer.parseInt(sc.nextLine());
+            int choice = InputUtil.readIntMin(sc, 0, "Vui long nhap so hop le!");
 
             switch (choice) {
                 case 1 -> remove(user);
@@ -66,8 +71,13 @@ public class CartMenu {
 
     private static void remove(User user) {
         System.out.print("Nhap ID san pham can xoa: ");
-        int productId = Integer.parseInt(sc.nextLine());
+        int productId = InputUtil.readIntMin(sc, 1, "Vui long nhap ID hop le!");
 
-        cartService.remove(user.getId(), productId);
+        System.out.print("Xac nhan xoa (Y/N): ");
+        String confirm = sc.nextLine();
+        if (confirm.equalsIgnoreCase("Y")) {
+            cartService.remove(user.getId(), productId);
+        }
+
     }
 }

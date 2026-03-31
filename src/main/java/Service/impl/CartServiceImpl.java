@@ -50,29 +50,38 @@ public class CartServiceImpl implements ICartService {
         List<CartItem> list = new ArrayList<>();
 
         String sql = """
-            select p.id, p.name, p.price, c.quantity
+            select p.id,
+                   p.name,
+                   p.price,
+                   c.quantity,
+                   (
+                       select max(fs.discount_percent)
+                       from flash_sales fs
+                       where fs.product_id = p.id
+                         and fs.start_time <= now()
+                         and fs.end_time >= now()
+                   ) as discount_percent
+            from cart c
+            join products p on c.product_id = p.id
+            where c.user_id = ?
+        """;
+        String fallbackSql = """
+            select p.id,
+                   p.name,
+                   p.price,
+                   c.quantity,
+                   0 as discount_percent
             from cart c
             join products p on c.product_id = p.id
             where c.user_id = ?
         """;
 
-        try (Connection conn = DBConnection.getInstance().getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-
-            ps.setInt(1, userId);
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
-                CartItem item = new CartItem(
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getDouble("price"),
-                        rs.getInt("quantity")
-                );
-                list.add(item);
+        try {
+            return executeCartQuery(sql, userId);
+        } catch (RuntimeException e) {
+            if (DBConnection.isMissingTableError(e)) {
+                return executeCartQuery(fallbackSql, userId);
             }
-
-        } catch (Exception e) {
             e.printStackTrace();
         }
 
@@ -107,6 +116,36 @@ public class CartServiceImpl implements ICartService {
 
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private List<CartItem> executeCartQuery(String sql, int userId) {
+        List<CartItem> list = new ArrayList<>();
+
+        try (Connection conn = DBConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, userId);
+            ResultSet rs = ps.executeQuery();
+
+            while (rs.next()) {
+                CartItem item = new CartItem(
+                        rs.getInt("id"),
+                        rs.getString("name"),
+                        rs.getDouble("price"),
+                        rs.getInt("quantity")
+                );
+                double discountPercent = rs.getDouble("discount_percent");
+                item.setDiscountPercent(discountPercent);
+                item.setFinalPrice(discountPercent > 0
+                        ? item.getPrice() * (1 - discountPercent / 100)
+                        : item.getPrice());
+                list.add(item);
+            }
+
+            return list;
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
     }
 }

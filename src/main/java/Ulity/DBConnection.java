@@ -28,4 +28,21 @@ public class DBConnection {
             throw new RuntimeException("DB connection error", e);
         }
     }
+
+    public static boolean isMissingTableError(Exception e) {
+        Throwable current = e;
+        while (current != null) {
+            if (current instanceof SQLException sqlException) {
+                if ("42S02".equals(sqlException.getSQLState())) {
+                    return true;
+                }
+                String message = sqlException.getMessage();
+                if (message != null && message.toLowerCase().contains("doesn't exist")) {
+                    return true;
+                }
+            }
+            current = current.getCause();
+        }
+        return false;
+    }
 }

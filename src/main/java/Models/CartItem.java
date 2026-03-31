@@ -7,6 +7,8 @@ public class CartItem {
     private String productName;
     private double price;
     private int quantity;
+    private double discountPercent;
+    private double finalPrice;
 
     public CartItem() {}
 
@@ -28,4 +30,20 @@ public class CartItem {
 
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
+
+    public double getDiscountPercent() {
+        return discountPercent;
+    }
+
+    public void setDiscountPercent(double discountPercent) {
+        this.discountPercent = discountPercent;
+    }
+
+    public double getFinalPrice() {
+        return finalPrice <= 0 ? price : finalPrice;
+    }
+
+    public void setFinalPrice(double finalPrice) {
+        this.finalPrice = finalPrice;
+    }
 }

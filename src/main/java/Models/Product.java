@@ -16,6 +16,8 @@ public class Product {
     private int stock;
     private String description;
     private boolean status;
+    private double discountPercent;
+    private double finalPrice;
 
     public Product() {}
 
@@ -59,6 +61,26 @@ public class Product {
     public boolean isStatus() { return status; }
     public void setStatus(boolean status) { this.status = status; }
 
+    public double getDiscountPercent() {
+        return discountPercent;
+    }
+
+    public void setDiscountPercent(double discountPercent) {
+        this.discountPercent = discountPercent;
+    }
+
+    public double getFinalPrice() {
+        return finalPrice <= 0 ? price : finalPrice;
+    }
+
+    public void setFinalPrice(double finalPrice) {
+        this.finalPrice = finalPrice;
+    }
+
+    public boolean hasActiveSale() {
+        return discountPercent > 0;
+    }
+
     private String categoryName;
 
     public String getCategoryName() {
@@ -73,12 +95,14 @@ public class Product {
         NumberFormat formatter = NumberFormat.getInstance(new Locale("vi", "VN"));
 
         return String.format(
-                "| %-3d | %-15s | %-10s | %-10s | %-15s | %-15s | %-5d | %-20s |",
+                "| %-3d | %-15s | %-10s | %-10s | %-15s | %-8s | %-15s | %-15s | %-5d | %-20s |",
                 id,
                 name,
                 storage,
                 color,
                 formatter.format(price) + " VND",
+                discountPercent > 0 ? formatter.format(discountPercent) + "%" : "-",
+                formatter.format(getFinalPrice()) + " VND",
                 categoryName,
                 stock,
                 description
