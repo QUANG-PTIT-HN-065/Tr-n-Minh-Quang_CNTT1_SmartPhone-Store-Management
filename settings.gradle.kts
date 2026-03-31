@@ -1,0 +1,1 @@
+rootProject.name = "Projetc_SmartPhone_Store_Management"
